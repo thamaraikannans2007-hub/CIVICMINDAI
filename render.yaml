@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: civicmind-api
+    runtime: python
+    plan: starter
+    rootDir: backend
+    buildCommand: "bash build.sh"
+    startCommand: "bash render-start.sh"
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "civicmind-api.onrender.com"
+      - key: DB_ENGINE
+        value: postgres
+      - key: DB_NAME
+        fromDatabase:
+          name: civicmind-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: civicmind-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: civicmind-db
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: civicmind-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: civicmind-db
+          property: port
+      - key: FRONTEND_BASE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: EMAIL_BACKEND
+        value: "django.core.mail.backends.smtp.EmailBackend"
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+
+databases:
+  - name: civicmind-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"

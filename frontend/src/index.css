@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-ink-100 text-ink-800 font-sans antialiased;
+}
+
+*:focus-visible {
+  @apply outline-none ring-2 ring-civic-500 ring-offset-2 ring-offset-white;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+      transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-civic-700 text-white shadow-sm hover:bg-civic-800 active:scale-[0.99];
+  }
+  .btn-accent {
+    @apply btn bg-teal-600 text-white shadow-sm hover:bg-teal-700;
+  }
+  .btn-ghost {
+    @apply btn border border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:bg-ink-50;
+  }
+  .btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .card {
+    @apply rounded-2xl border border-ink-200/80 bg-white shadow-card;
+  }
+  .card-pad {
+    @apply card p-5 sm:p-6;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink-700;
+  }
+  .input {
+    @apply w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800
+      placeholder:text-ink-400 focus:border-civic-500 focus:ring-2 focus:ring-civic-100;
+  }
+  .hint {
+    @apply mt-1 text-xs text-ink-500;
+  }
+  .error-text {
+    @apply mt-1 text-xs font-medium text-rose-600;
+  }
+
+  .section {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-civic-200 bg-civic-50 px-3 py-1
+      text-xs font-semibold uppercase tracking-wider text-civic-800;
+  }
+  .h1 {
+    @apply font-display text-4xl font-bold leading-tight text-ink-900 sm:text-5xl;
+  }
+  .h2 {
+    @apply font-display text-2xl font-semibold text-ink-900 sm:text-3xl;
+  }
+  .h3 {
+    @apply font-display text-lg font-semibold text-ink-900;
+  }
+  .muted {
+    @apply text-sm text-ink-500;
+  }
+  .table-wrap {
+    @apply w-full overflow-x-auto;
+  }
+  .table-base {
+    @apply w-full min-w-[720px] border-collapse text-left text-sm;
+  }
+  .table-base thead th {
+    @apply border-b border-ink-200 bg-ink-50/70 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-500;
+  }
+  .table-base tbody td {
+    @apply border-b border-ink-100 px-4 py-3.5 align-middle;
+  }
+  .table-base tbody tr:hover {
+    @apply bg-civic-50/40;
+  }
+  .link {
+    @apply font-medium text-civic-700 underline-offset-4 hover:underline;
+  }
+}
+
+/* Utility scrollbar for the portal sidebar */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-ink-300;
+}

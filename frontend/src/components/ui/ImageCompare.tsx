@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { ImageOff, Maximize2 } from "lucide-react";
+import { cn } from "../../lib/utils";
+
+function Frame({ src, label, tone }: { src: string | null; label: string; tone: string }) {
+  return (
+    <figure className="relative overflow-hidden rounded-xl bg-ink-900">
+      <figcaption
+        className={cn(
+          "absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white",
+          tone,
+        )}
+      >
+        {label}
+      </figcaption>
+      {src ? (
+        <img src={src} alt={label} className="h-64 w-full object-cover sm:h-80" loading="lazy" />
+      ) : (
+        <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-ink-400 sm:h-80">
+          <ImageOff className="h-7 w-7" />
+          <span className="text-xs">No photograph</span>
+        </div>
+      )}
+    </figure>
+  );
+}
+
+export function BeforeAfter({
+  before,
+  after,
+  beforeCaption = "Before · Citizen",
+  afterCaption = "After · Department",
+}: {
+  before: string | null;
+  after: string | null;
+  beforeCaption?: string;
+  afterCaption?: string;
+}) {
+  const [mode, setMode] = useState<"side" | "slider">("side");
+  const [position, setPosition] = useState(50);
+
+  if (!before && !after) {
+    return (
+      <div className="card flex h-48 flex-col items-center justify-center gap-2 text-ink-400">
+        <ImageOff className="h-7 w-7" />
+        <p className="text-sm">No photographs available for this complaint.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-ink-700">Before &amp; after comparison</p>
+        <div className="inline-flex overflow-hidden rounded-lg border border-ink-200">
+          {(["side", "slider"] as const).map((option) => (
+            <button
+              key={option}
+              onClick={() => setMode(option)}
+              className={cn(
+                "px-3 py-1.5 text-xs font-semibold transition",
+                mode === option ? "bg-civic-700 text-white" : "bg-white text-ink-600 hover:bg-ink-50",
+              )}
+            >
+              {option === "side" ? "Side by side" : "Slider"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {mode === "side" || !after ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Frame src={before} label={beforeCaption} tone="bg-rose-600/90" />
+          <Frame src={after} label={afterCaption} tone="bg-teal-600/90" />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="relative overflow-hidden rounded-xl bg-ink-900">
+            <img src={before ?? ""} alt="Before" className="h-72 w-full object-cover sm:h-96" />
+            <div className="absolute inset-0 overflow-hidden" style={{ width: `${position}%` }}>
+              <img
+                src={after ?? ""}
+                alt="After"
+                className="h-72 w-full object-cover sm:h-96"
+                style={{ width: `${(100 / Math.max(position, 1)) * 100}%`, maxWidth: "none" }}
+              />
+            </div>
+            <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+              After
+            </span>
+            <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+              Before
+            </span>
+            <div
+              className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/90"
+              style={{ left: `${position}%` }}
+            />
+          </div>
+          <label className="flex items-center gap-3 text-xs font-medium text-ink-600">
+            <Maximize2 className="h-4 w-4 text-ink-400" />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={position}
+              onChange={(event) => setPosition(Number(event.target.value))}
+              className="w-full accent-teal-600"
+              aria-label="Reveal the after photograph"
+            />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}

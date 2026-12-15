@@ -51,7 +51,16 @@ services:
       - key: DEFAULT_FROM_EMAIL
         sync: false
 
+      # Bootstrap Super Admin: set these in the Render dashboard (never in git).
+      - key: BOOTSTRAP_SUPERADMIN_ENABLED
+        value: "true"
+      - key: BOOTSTRAP_SUPERADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_SUPERADMIN_PASSWORD
+        sync: false
+
 databases:
   - name: civicmind-db
     plan: basic-256mb
+
     postgresMajorVersion: "16"

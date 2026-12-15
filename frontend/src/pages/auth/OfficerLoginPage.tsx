@@ -5,7 +5,7 @@ import { AuthShell } from "../../components/layout/AuthShell";
 import { Input } from "../../components/ui/Form";
 import { Spinner } from "../../components/ui/States";
 import { ApiError } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
+import { homePathFor, useAuth } from "../../lib/auth";
 
 export function OfficerLoginPage() {
   const { loginOfficer } = useAuth();
@@ -21,9 +21,11 @@ export function OfficerLoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      await loginOfficer(form.email.trim(), form.password);
+      const user = await loginOfficer(form.email.trim(), form.password);
       const from = (location.state as { from?: string } | null)?.from;
-      navigate(from && from.startsWith("/admin") ? from : "/admin", { replace: true });
+      // Land on the government portal the authenticated role can actually use,
+      // unless a deeper in-portal link was requested before sign-in.
+      navigate(from && from.startsWith("/admin") ? from : homePathFor(user), { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Sign in failed. Please try again.");
     } finally {

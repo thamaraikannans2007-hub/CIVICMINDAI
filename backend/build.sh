@@ -8,6 +8,10 @@ pip install -r requirements.txt
 python manage.py collectstatic --no-input
 python manage.py migrate --no-input
 
+# Ensure the designated Super Admin exists (idempotent; env-driven credentials).
+# Runs after migrations so the accounts table is always ready.
+python manage.py ensure_superadmin
+
 # Enable pgvector + the ANN index (PostgreSQL only, safe to re-run).
 python manage.py setup_pgvector || echo "pgvector setup skipped"
 

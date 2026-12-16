@@ -59,6 +59,20 @@ services:
       - key: BOOTSTRAP_SUPERADMIN_PASSWORD
         sync: false
 
+      # Evidence storage: a PRIVATE Supabase bucket (never make it public).
+      # Set the URL and the service role key in the Render dashboard; the key
+      # stays server-side and is never sent to the browser.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: civic-evidence
+      - key: EVIDENCE_STORAGE_BACKEND
+        value: supabase
+      - key: EVIDENCE_SIGNED_URL_TTL
+        value: "3600"
+
 databases:
   - name: civicmind-db
     plan: basic-256mb

@@ -1,8 +1,19 @@
 import { useState } from "react";
 import { ImageOff, Maximize2 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { EvidenceImage } from "./EvidenceImage";
 
-function Frame({ src, label, tone }: { src: string | null; label: string; tone: string }) {
+function Frame({
+  src,
+  label,
+  tone,
+  onExpired,
+}: {
+  src: string | null;
+  label: string;
+  tone: string;
+  onExpired?: () => void;
+}) {
   return (
     <figure className="relative overflow-hidden rounded-xl bg-ink-900">
       <figcaption
@@ -13,14 +24,12 @@ function Frame({ src, label, tone }: { src: string | null; label: string; tone: 
       >
         {label}
       </figcaption>
-      {src ? (
-        <img src={src} alt={label} className="h-64 w-full object-cover sm:h-80" loading="lazy" />
-      ) : (
-        <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-ink-400 sm:h-80">
-          <ImageOff className="h-7 w-7" />
-          <span className="text-xs">No photograph</span>
-        </div>
-      )}
+      <EvidenceImage
+        src={src}
+        alt={label}
+        className="h-64 w-full object-cover sm:h-80"
+        onExpired={onExpired}
+      />
     </figure>
   );
 }
@@ -30,11 +39,13 @@ export function BeforeAfter({
   after,
   beforeCaption = "Before · Citizen",
   afterCaption = "After · Department",
+  onImageError,
 }: {
   before: string | null;
   after: string | null;
   beforeCaption?: string;
   afterCaption?: string;
+  onImageError?: () => void;
 }) {
   const [mode, setMode] = useState<"side" | "slider">("side");
   const [position, setPosition] = useState(50);
@@ -70,19 +81,25 @@ export function BeforeAfter({
 
       {mode === "side" || !after ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Frame src={before} label={beforeCaption} tone="bg-rose-600/90" />
-          <Frame src={after} label={afterCaption} tone="bg-teal-600/90" />
+          <Frame src={before} label={beforeCaption} tone="bg-rose-600/90" onExpired={onImageError} />
+          <Frame src={after} label={afterCaption} tone="bg-teal-600/90" onExpired={onImageError} />
         </div>
       ) : (
         <div className="space-y-3">
           <div className="relative overflow-hidden rounded-xl bg-ink-900">
-            <img src={before ?? ""} alt="Before" className="h-72 w-full object-cover sm:h-96" />
+            <EvidenceImage
+              src={before}
+              alt="Before"
+              className="h-72 w-full object-cover sm:h-96"
+              onExpired={onImageError}
+            />
             <div className="absolute inset-0 overflow-hidden" style={{ width: `${position}%` }}>
-              <img
-                src={after ?? ""}
+              <EvidenceImage
+                src={after}
                 alt="After"
                 className="h-72 w-full object-cover sm:h-96"
                 style={{ width: `${(100 / Math.max(position, 1)) * 100}%`, maxWidth: "none" }}
+                onExpired={onImageError}
               />
             </div>
             <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">

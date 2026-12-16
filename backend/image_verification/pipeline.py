@@ -9,6 +9,8 @@ from django.db import transaction
 
 from audit_logs.services import record_audit
 from core.constants import ComplaintCategory, NotificationType, VerificationStatus
+from core.storage import open_evidence_file
+from core.supabase_storage import EvidenceNotFound, EvidenceStorageError
 from image_verification.calibration import VerificationCalibrator
 from image_verification.models import ResolutionEvidence, VerificationRun
 from image_verification.vision import compare, load_image
@@ -62,8 +64,8 @@ class VerificationService:
         if after_image is None:
             raise ValueError("Resolution photographs are required before verification.")
 
-        before = load_image(before_image.image.path)
-        after = load_image(after_image.image.path)
+        before = cls._load_stored_image(before_image.image)
+        after = cls._load_stored_image(after_image.image)
         metrics = compare(before, after, category=complaint.category)
 
         calibrator = VerificationCalibrator.instance()
@@ -158,6 +160,26 @@ class VerificationService:
             metrics.quality_flags,
         )
         return run
+
+    # ---- evidence retrieval ------------------------------------------------ #
+    @staticmethod
+    def _load_stored_image(image_field):
+        """Download a stored photograph on whichever backend is active.
+
+        Evidence lives in a private Supabase bucket in production, so it is read
+        through the storage API rather than ``FileField.path`` (which does not
+        exist for remote objects).
+        """
+        try:
+            with open_evidence_file(image_field) as handle:
+                return load_image(handle, name=image_field.name)
+        except EvidenceNotFound as exc:
+            raise ValueError(
+                "A stored photograph is missing from evidence storage. "
+                "Upload the evidence again before running verification."
+            ) from exc
+        except EvidenceStorageError as exc:
+            raise RuntimeError(f"Evidence storage is unavailable: {exc}") from exc
 
     # ---- policy ----------------------------------------------------------- #
     @staticmethod

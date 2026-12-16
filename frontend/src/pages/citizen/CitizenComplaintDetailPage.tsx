@@ -20,6 +20,7 @@ import { EmptyState, ErrorState, LoadingBlock } from "../../components/ui/States
 import { TrackingTimeline } from "../../components/ui/Data";
 import { ConfidencePill, PriorityBadge, StatusBadge, VerificationBadge } from "../../components/ui/Badges";
 import { BeforeAfter } from "../../components/ui/ImageCompare";
+import { EvidenceImage } from "../../components/ui/EvidenceImage";
 import { Modal } from "../../components/ui/Modal";
 import { Textarea } from "../../components/ui/Form";
 import { Spinner } from "../../components/ui/States";
@@ -62,6 +63,21 @@ export function CitizenComplaintDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /**
+   * Signed evidence URLs expire after an hour. When an image stops loading we
+   * refetch the complaint for freshly signed links, without flashing the page
+   * back to its loading skeleton.
+   */
+  const refreshEvidence = useCallback(async () => {
+    if (!id) return;
+    try {
+      const { data } = await api.get<ComplaintDetail>(`/api/complaints/${id}/`);
+      setComplaint(data);
+    } catch {
+      // Keep the last good record on screen; the placeholder explains the image.
+    }
+  }, [id]);
 
   const submitFeedback = async () => {
     if (!complaint) return;
@@ -186,7 +202,12 @@ export function CitizenComplaintDetailPage() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {citizenImages.map((image) => (
                     <a key={image.id} href={image.url ?? "#"} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg border border-ink-200">
-                      <img src={image.url ?? ""} alt={image.caption || "Complaint photograph"} className="h-28 w-full object-cover transition group-hover:scale-105" />
+                      <EvidenceImage
+                        src={image.url}
+                        alt={image.caption || "Complaint photograph"}
+                        className="h-28 w-full object-cover transition group-hover:scale-105"
+                        onExpired={refreshEvidence}
+                      />
                     </a>
                   ))}
                 </div>
@@ -275,6 +296,7 @@ export function CitizenComplaintDetailPage() {
                 <BeforeAfter
                   before={citizenImages[0]?.url ?? null}
                   after={resolutionImages[0]?.url ?? null}
+                  onImageError={refreshEvidence}
                 />
               </div>
               {complaint.resolution_description && (
@@ -287,7 +309,12 @@ export function CitizenComplaintDetailPage() {
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   {resolutionImages.slice(1).map((image) => (
                     <a key={image.id} href={image.url ?? "#"} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-ink-200">
-                      <img src={image.url ?? ""} alt="Resolution photograph" className="h-20 w-full object-cover" />
+                      <EvidenceImage
+                        src={image.url}
+                        alt="Resolution photograph"
+                        className="h-20 w-full object-cover"
+                        onExpired={refreshEvidence}
+                      />
                     </a>
                   ))}
                 </div>

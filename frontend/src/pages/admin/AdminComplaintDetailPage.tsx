@@ -25,6 +25,7 @@ import { PageHeader } from "../../components/ui/States";
 import { EmptyState, ErrorState, LoadingBlock } from "../../components/ui/States";
 import { ConfidencePill, PriorityBadge, StatusBadge, VerificationBadge } from "../../components/ui/Badges";
 import { BeforeAfter } from "../../components/ui/ImageCompare";
+import { EvidenceImage } from "../../components/ui/EvidenceImage";
 import { Modal } from "../../components/ui/Modal";
 import { Select, Textarea } from "../../components/ui/Form";
 import { Spinner } from "../../components/ui/States";
@@ -84,6 +85,20 @@ export function AdminComplaintDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /**
+   * Signed evidence URLs expire after an hour. When an image stops loading we
+   * refetch the complaint for freshly signed links without a loading flash.
+   */
+  const refreshEvidence = useCallback(async () => {
+    if (!id) return;
+    try {
+      const { data } = await api.get<ComplaintDetail>(`/api/complaints/${id}/`);
+      setComplaint(data);
+    } catch {
+      // Keep the last good record on screen; the placeholder explains the image.
+    }
+  }, [id]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -312,7 +327,12 @@ export function AdminComplaintDetailPage() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {citizenImages.map((image) => (
                     <a key={image.id} href={image.url ?? "#"} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-ink-200">
-                      <img src={image.url ?? ""} alt={image.caption || "Complaint photograph"} className="h-28 w-full object-cover" />
+                      <EvidenceImage
+                        src={image.url}
+                        alt={image.caption || "Complaint photograph"}
+                        className="h-28 w-full object-cover"
+                        onExpired={refreshEvidence}
+                      />
                     </a>
                   ))}
                 </div>
@@ -386,7 +406,11 @@ export function AdminComplaintDetailPage() {
 
               {resolutionImages.length > 0 && (
                 <div className="mt-4">
-                  <BeforeAfter before={citizenImages[0]?.url ?? null} after={resolutionImages[0]?.url ?? null} />
+                  <BeforeAfter
+                    before={citizenImages[0]?.url ?? null}
+                    after={resolutionImages[0]?.url ?? null}
+                    onImageError={refreshEvidence}
+                  />
                 </div>
               )}
 
@@ -819,7 +843,11 @@ export function AdminComplaintDetailPage() {
               <ConfidencePill value={latestRun.confidence} />
               <span className="text-xs text-ink-500">{latestRun.requires_human_review ? "Human review required" : "High-confidence result"}</span>
             </div>
-            <BeforeAfter before={citizenImages[0]?.url ?? null} after={resolutionImages[0]?.url ?? null} />
+            <BeforeAfter
+              before={citizenImages[0]?.url ?? null}
+              after={resolutionImages[0]?.url ?? null}
+              onImageError={refreshEvidence}
+            />
             <p className="text-sm text-ink-700">{latestRun.visual_comparison}</p>
             <p className="text-xs leading-relaxed text-ink-500">{latestRun.explanation}</p>
             <Textarea

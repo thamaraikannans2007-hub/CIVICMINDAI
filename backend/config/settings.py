@@ -235,6 +235,20 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
+
+# Evidence storage backend. "auto" uses Supabase Storage as soon as it is
+# configured and falls back to the local filesystem otherwise (development,
+# tests, CI). "supabase" fails loudly when the credentials are missing, which is
+# what production should use so a broken deploy cannot silently write to the
+# ephemeral Render disk again. "filesystem" forces local storage.
+EVIDENCE_STORAGE_BACKEND = env("EVIDENCE_STORAGE_BACKEND", "auto")
+# Private bucket that holds every complaint and resolution photograph.
+SUPABASE_URL = env("SUPABASE_URL")
+SUPABASE_SERVICE_ROLE_KEY = env("SUPABASE_SERVICE_ROLE_KEY")
+SUPABASE_STORAGE_BUCKET = env("SUPABASE_STORAGE_BUCKET", "civic-evidence")
+# Lifetime of a signed evidence URL handed to the browser, in seconds.
+EVIDENCE_SIGNED_URL_TTL = int(env("EVIDENCE_SIGNED_URL_TTL", "3600"))
+
 STORAGES = {
     "default": {"BACKEND": "core.storage.SecureEvidenceStorage"},
     "staticfiles": {

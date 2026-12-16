@@ -15,8 +15,10 @@ from complaints import services as complaint_services
 from complaints.models import Complaint, ComplaintImage
 from complaints.validators import validate_upload
 from core.constants import ImageKind, Role
+from core.evidence import evidence_upload_error
 from core.permissions import IsGovernmentStaff
 from core.responses import created, ok
+from core.supabase_storage import EvidenceStorageError
 from image_verification.models import ResolutionEvidence, VerificationRun
 from image_verification.pipeline import VerificationService
 from image_verification.serializers import (
@@ -66,39 +68,46 @@ class SubmitEvidenceView(APIView):
             except DjangoValidationError as exc:
                 raise ValidationError({"images": list(exc.messages)}) from exc
 
-        with transaction.atomic():
-            images = [
-                ComplaintImage.objects.create(
+        try:
+            with transaction.atomic():
+                images = [
+                    ComplaintImage.objects.create(
+                        complaint=complaint,
+                        kind=ImageKind.RESOLUTION,
+                        image=uploaded,
+                        caption=(
+                            serializer.validated_data["captions"][index]
+                            if index < len(serializer.validated_data.get("captions", []))
+                            else ""
+                        ),
+                        uploaded_by=request.user,
+                        sha256=meta["sha256"],
+                        size_bytes=meta["size_bytes"],
+                        content_type=meta["content_type"],
+                        width=meta["width"],
+                        height=meta["height"],
+                    )
+                    for index, (uploaded, meta) in enumerate(validated)
+                ]
+                evidence = ResolutionEvidence.objects.create(
                     complaint=complaint,
-                    kind=ImageKind.RESOLUTION,
-                    image=uploaded,
-                    caption=(
-                        serializer.validated_data["captions"][index]
-                        if index < len(serializer.validated_data.get("captions", []))
-                        else ""
-                    ),
-                    uploaded_by=request.user,
-                    sha256=meta["sha256"],
-                    size_bytes=meta["size_bytes"],
-                    content_type=meta["content_type"],
-                    width=meta["width"],
-                    height=meta["height"],
+                    officer=request.user,
+                    description=serializer.validated_data["resolution_description"],
                 )
-                for index, (uploaded, meta) in enumerate(validated)
-            ]
-            evidence = ResolutionEvidence.objects.create(
-                complaint=complaint,
-                officer=request.user,
-                description=serializer.validated_data["resolution_description"],
-            )
-            evidence.images.set(images)
-            complaint_services.submit_resolution(
-                complaint,
-                officer=request.user,
-                description=serializer.validated_data["resolution_description"],
-                images=images,
-                request=request,
-            )
+                evidence.images.set(images)
+                complaint_services.submit_resolution(
+                    complaint,
+                    officer=request.user,
+                    description=serializer.validated_data["resolution_description"],
+                    images=images,
+                    request=request,
+                )
+        except EvidenceStorageError as exc:
+            # Nothing is persisted: the complaint keeps its previous status and
+            # the officer can retry the upload once storage is reachable again.
+            raise ValidationError(
+                {"images": evidence_upload_error(exc, "the resolution photographs")}
+            ) from exc
 
         record_audit(
             request,

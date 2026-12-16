@@ -31,7 +31,9 @@ from complaints.serializers import (
 )
 from complaints.validators import validate_upload
 from core.constants import ComplaintStatus, ImageKind, NotificationType, Priority, Role
+from core.evidence import evidence_upload_error
 from core.responses import created, ok
+from core.supabase_storage import EvidenceStorageError
 from departments.models import Department
 from notifications import services as notification_service
 
@@ -133,17 +135,24 @@ class ComplaintViewSet(ModelViewSet):
                 **serializer.validated_data,
             )
             for uploaded, meta in validated:
-                ComplaintImage.objects.create(
-                    complaint=complaint,
-                    kind=ImageKind.CITIZEN,
-                    image=uploaded,
-                    uploaded_by=request.user,
-                    sha256=meta["sha256"],
-                    size_bytes=meta["size_bytes"],
-                    content_type=meta["content_type"],
-                    width=meta["width"],
-                    height=meta["height"],
-                )
+                try:
+                    ComplaintImage.objects.create(
+                        complaint=complaint,
+                        kind=ImageKind.CITIZEN,
+                        image=uploaded,
+                        uploaded_by=request.user,
+                        sha256=meta["sha256"],
+                        size_bytes=meta["size_bytes"],
+                        content_type=meta["content_type"],
+                        width=meta["width"],
+                        height=meta["height"],
+                    )
+                except EvidenceStorageError as exc:
+                    # The atomic block rolls the complaint back: a complaint is
+                    # never saved without the photographs the citizen attached.
+                    raise ValidationError(
+                        {"images": evidence_upload_error(exc, "the complaint photographs")}
+                    ) from exc
             complaint.record_status(
                 ComplaintStatus.SUBMITTED,
                 actor=request.user,
@@ -222,20 +231,25 @@ class ComplaintViewSet(ModelViewSet):
                 meta = validate_upload(uploaded)
             except DjangoValidationError as exc:
                 raise ValidationError({"images": list(exc.messages)}) from exc
-            saved.append(
-                ComplaintImage.objects.create(
-                    complaint=complaint,
-                    kind=ImageKind.CITIZEN,
-                    image=uploaded,
-                    uploaded_by=request.user,
-                    caption=request.data.get("caption", "")[:200],
-                    sha256=meta["sha256"],
-                    size_bytes=meta["size_bytes"],
-                    content_type=meta["content_type"],
-                    width=meta["width"],
-                    height=meta["height"],
+            try:
+                saved.append(
+                    ComplaintImage.objects.create(
+                        complaint=complaint,
+                        kind=ImageKind.CITIZEN,
+                        image=uploaded,
+                        uploaded_by=request.user,
+                        caption=request.data.get("caption", "")[:200],
+                        sha256=meta["sha256"],
+                        size_bytes=meta["size_bytes"],
+                        content_type=meta["content_type"],
+                        width=meta["width"],
+                        height=meta["height"],
+                    )
                 )
-            )
+            except EvidenceStorageError as exc:
+                raise ValidationError(
+                    {"images": evidence_upload_error(exc, "the additional photographs")}
+                ) from exc
         record_audit(
             request,
             "COMPLAINT_IMAGES_ADDED",

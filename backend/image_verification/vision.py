@@ -167,8 +167,12 @@ FEATURE_NAMES = [
 ]
 
 
-def load_image(path) -> ProcessedImage:
-    """Decode, EXIF-orient, resize and normalise illumination."""
+def load_image(path, *, name: str | None = None) -> ProcessedImage:
+    """Decode, EXIF-orient, resize and normalise illumination.
+
+    ``path`` may be a filesystem path or an open binary file (the storage layer
+    hands back a file object when evidence lives in Supabase Storage).
+    """
     with Image.open(path) as raw:
         image = ImageOps.exif_transpose(raw).convert("RGB")
         rgb = np.asarray(image, dtype=np.uint8)
@@ -194,7 +198,7 @@ def load_image(path) -> ProcessedImage:
         flags.append("blurry")
 
     return ProcessedImage(
-        name=str(path),
+        name=str(name if name is not None else path),
         rgb=balanced,
         gray=gray,
         shape=rgb.shape[:2],

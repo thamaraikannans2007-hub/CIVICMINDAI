@@ -18,6 +18,7 @@ from core.constants import (
     ComplaintStatus,
     Priority,
 )
+from core.evidence import signed_evidence_url, user_can_view_evidence
 from departments.serializers import DepartmentSerializer
 from image_verification.serializers import ComplaintImageSerializer, ResolutionEvidenceSerializer, VerificationRunSerializer
 
@@ -70,7 +71,11 @@ class ComplaintListSerializer(serializers.ModelSerializer):
         if image is None:
             return None
         request = self.context.get("request")
-        return request.build_absolute_uri(image.image.url) if request else image.image.url
+        user = getattr(request, "user", None) if request is not None else None
+        if not user_can_view_evidence(user, obj):
+            return None
+        # A temporary signed URL: the bucket is private and never served directly.
+        return signed_evidence_url(image.image, request=request)
 
 
 class ComplaintStatusHistorySerializer(serializers.ModelSerializer):

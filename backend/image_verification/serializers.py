@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from complaints.models import ComplaintImage
+from core.evidence import image_url_for_request
 from image_verification.models import ResolutionEvidence, VerificationRun
 
 
@@ -27,11 +28,8 @@ class ComplaintImageSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_url(self, obj) -> str | None:
-        request = self.context.get("request")
-        if not obj.image:
-            return None
-        url = obj.image.url
-        return request.build_absolute_uri(url) if request else url
+        """Temporary signed URL, issued only to callers allowed to see the photo."""
+        return image_url_for_request(obj, self.context)
 
 
 class ResolutionEvidenceSerializer(serializers.ModelSerializer):
@@ -80,10 +78,7 @@ class VerificationRunSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def _image_url(self, image):
-        if image is None or not image.image:
-            return None
-        request = self.context.get("request")
-        return request.build_absolute_uri(image.image.url) if request else image.image.url
+        return image_url_for_request(image, self.context)
 
     def get_before_image_url(self, obj):
         return self._image_url(obj.before_image)

@@ -64,6 +64,9 @@ def build_evidence_backend():
 
 def evidence_storage_label() -> str:
     """Human readable backend name, used by management commands and health checks."""
+    choice = str(getattr(settings, "EVIDENCE_STORAGE_BACKEND", "auto") or "auto").strip().lower()
+    if choice == "filesystem":
+        return BACKEND_FILESYSTEM
     return BACKEND_SUPABASE if supabase_configured() else BACKEND_FILESYSTEM
 
 

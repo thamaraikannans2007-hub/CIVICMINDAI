@@ -4,6 +4,7 @@ import { ArrowRight, Bell, CheckCircle2, ClipboardList, Clock, Loader2, PlusCirc
 import { PageHeader } from "../../components/ui/States";
 import { ActivityFeed, StatCard } from "../../components/ui/Data";
 import { PriorityBadge, StatusBadge } from "../../components/ui/Badges";
+import { EvidenceImage } from "../../components/ui/EvidenceImage";
 import { EmptyState, ErrorState, LoadingBlock } from "../../components/ui/States";
 import { ApiError, api } from "../../lib/api";
 import type { CitizenDashboardData } from "../../lib/types";
@@ -77,6 +78,14 @@ export function CitizenDashboardPage() {
                   {data.recent_complaints.map((complaint) => (
                     <li key={complaint.id}>
                       <Link to={`/citizen/complaints/${complaint.id}`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-civic-50/40">
+                        <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-ink-200">
+                          <EvidenceImage
+                            src={complaint.thumbnail}
+                            alt={`Evidence photograph for ${complaint.complaint_id}`}
+                            className="h-full w-full object-cover"
+                            onExpired={load}
+                          />
+                        </div>
                         <div className="min-w-0 flex-1">
                           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink-900">
                             <span className="font-mono text-xs text-ink-500">{complaint.complaint_id}</span>

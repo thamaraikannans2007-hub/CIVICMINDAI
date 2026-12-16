@@ -24,11 +24,30 @@ def health_check(request):
         database_ok = False
         database_error = str(exc)
 
+    # Which storage actually holds complaint photographs. Reported here so a
+    # deployment that lost its Supabase credentials is visible from one URL
+    # instead of showing up as mysteriously missing images. No secret is echoed:
+    # only the backend name and the bucket, which is not sensitive.
+    from core.supabase_storage import supabase_configured
+    from core.storage import evidence_storage_label
+
+    storage_configured = supabase_configured()
+    storage_required = str(getattr(settings, "EVIDENCE_STORAGE_BACKEND", "auto")).lower() == "supabase"
+    storage_ok = storage_configured or not storage_required
+
     payload = {
-        "status": "ok" if database_ok else "degraded",
+        "status": "ok" if database_ok and storage_ok else "degraded",
         "service": "civic-mind-ai-api",
         "version": "1.0.0",
         "database": {"engine": settings.DB_ENGINE, "ok": database_ok, "error": database_error},
+        "evidence_storage": {
+            "backend": evidence_storage_label(),
+            "bucket": settings.SUPABASE_STORAGE_BUCKET if storage_configured else None,
+            "configured": storage_configured,
+            "required": storage_required,
+            "ok": storage_ok,
+            "signed_url_ttl": settings.EVIDENCE_SIGNED_URL_TTL,
+        },
         "ai": {
             "model_dir": str(settings.AI_MODEL_DIR),
             "embedding_backend": settings.AI_EMBEDDING_BACKEND,
@@ -36,7 +55,7 @@ def health_check(request):
         },
         "realtime": {"channel_layer": settings.CHANNEL_LAYERS["default"]["BACKEND"]},
     }
-    status_code = 200 if database_ok else 503
+    status_code = 200 if database_ok and storage_ok else 503
     return ok(payload, status_code=status_code)
 
 

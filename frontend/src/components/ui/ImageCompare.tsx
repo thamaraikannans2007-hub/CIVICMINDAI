@@ -5,11 +5,13 @@ import { EvidenceImage } from "./EvidenceImage";
 
 function Frame({
   src,
+  contentSrc,
   label,
   tone,
   onExpired,
 }: {
   src: string | null;
+  contentSrc?: string | null;
   label: string;
   tone: string;
   onExpired?: () => void;
@@ -26,6 +28,7 @@ function Frame({
       </figcaption>
       <EvidenceImage
         src={src}
+        contentSrc={contentSrc}
         alt={label}
         className="h-64 w-full object-cover sm:h-80"
         onExpired={onExpired}
@@ -37,12 +40,16 @@ function Frame({
 export function BeforeAfter({
   before,
   after,
+  beforeContentSrc,
+  afterContentSrc,
   beforeCaption = "Before · Citizen",
   afterCaption = "After · Department",
   onImageError,
 }: {
   before: string | null;
   after: string | null;
+  beforeContentSrc?: string | null;
+  afterContentSrc?: string | null;
   beforeCaption?: string;
   afterCaption?: string;
   onImageError?: () => void;
@@ -50,7 +57,7 @@ export function BeforeAfter({
   const [mode, setMode] = useState<"side" | "slider">("side");
   const [position, setPosition] = useState(50);
 
-  if (!before && !after) {
+  if (!before && !after && !beforeContentSrc && !afterContentSrc) {
     return (
       <div className="card flex h-48 flex-col items-center justify-center gap-2 text-ink-400">
         <ImageOff className="h-7 w-7" />
@@ -79,16 +86,17 @@ export function BeforeAfter({
         </div>
       </div>
 
-      {mode === "side" || !after ? (
+      {mode === "side" || (!after && !afterContentSrc) ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Frame src={before} label={beforeCaption} tone="bg-rose-600/90" onExpired={onImageError} />
-          <Frame src={after} label={afterCaption} tone="bg-teal-600/90" onExpired={onImageError} />
+          <Frame src={before} contentSrc={beforeContentSrc} label={beforeCaption} tone="bg-rose-600/90" onExpired={onImageError} />
+          <Frame src={after} contentSrc={afterContentSrc} label={afterCaption} tone="bg-teal-600/90" onExpired={onImageError} />
         </div>
       ) : (
         <div className="space-y-3">
           <div className="relative overflow-hidden rounded-xl bg-ink-900">
             <EvidenceImage
               src={before}
+              contentSrc={beforeContentSrc}
               alt="Before"
               className="h-72 w-full object-cover sm:h-96"
               onExpired={onImageError}
@@ -96,6 +104,7 @@ export function BeforeAfter({
             <div className="absolute inset-0 overflow-hidden" style={{ width: `${position}%` }}>
               <EvidenceImage
                 src={after}
+                contentSrc={afterContentSrc}
                 alt="After"
                 className="h-72 w-full object-cover sm:h-96"
                 style={{ width: `${(100 / Math.max(position, 1)) * 100}%`, maxWidth: "none" }}

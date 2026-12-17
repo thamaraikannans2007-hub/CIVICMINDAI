@@ -7,8 +7,10 @@ not in production" bug.
 
 Evidence now lives in a **private** Supabase Storage bucket. Django keeps the
 database rows and file names exactly as before; only the bytes moved. Every
-image URL the API returns is a short-lived signed link created on demand for a
-caller who is allowed to see that complaint.
+direct image link the API returns is a short-lived signed link created on demand
+for a caller who is allowed to see that complaint. The web app loads image bytes
+through an authenticated Django endpoint, which reads from Supabase on the
+server and applies the same citizen and department access checks.
 
 ---
 
@@ -17,7 +19,7 @@ caller who is allowed to see that complaint.
 | Concern | Before | Now |
 | --- | --- | --- |
 | Storage backend | `FileSystemStorage` (`MEDIA_ROOT`) | Supabase Storage (`civic-evidence`) |
-| URL handed to the browser | `/media/evidence/...` (public, ephemeral) | `/storage/v1/object/sign/...?token=...` (private, ~1 hour) |
+| URL handed to the browser | `/media/evidence/...` (public, ephemeral) | Signed Supabase link for direct opens; authenticated API fetch for app images |
 | Authorisation | none (any URL worked) | checked per request, per role |
 | AI verification | `FileField.path` on the local disk | downloads both objects through the storage API |
 | Local development | filesystem | unchanged (filesystem) |
@@ -67,6 +69,12 @@ values empty — development keeps using `backend/media/`.
    Super Admin bootstrap and Daphne all behave exactly as before.
 4. Sign in as a citizen, submit a complaint with a photograph, then reload the
    page. The image must still load after the next deploy.
+
+The SPA uses `GET /api/evidence/<image-id>/content/` to load thumbnails,
+complaint photographs and before/after comparisons. This endpoint requires the
+normal bearer token; citizens can fetch only their own complaint photos, while
+staff can fetch photos for departments in their account scope. Supabase's
+service role key stays on the backend.
 
 ## 5. Migrating evidence that is still on disk
 
@@ -119,6 +127,7 @@ by `ComplaintImageSerializer`, `ComplaintListSerializer.thumbnail` and
 | Signed URL expired | frontend refetches the record once for a fresh URL, then shows a placeholder |
 | 401/403 from Supabase | `EvidencePermissionError`, logged with the fix hint (`SUPABASE_SERVICE_ROLE_KEY`, bucket policy) |
 | Supabase unreachable | `EvidenceNetworkError` after a 20 s timeout |
+| Authenticated image fetch cannot reach Supabase | HTTP 503; the frontend tries the signed link fallback |
 | AI verification cannot download evidence | HTTP 400 with a message telling the officer to re-upload |
 
 ## 8. Verification

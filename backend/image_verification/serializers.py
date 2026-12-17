@@ -1,12 +1,13 @@
 from rest_framework import serializers
 
 from complaints.models import ComplaintImage
-from core.evidence import image_url_for_request
+from core.evidence import image_content_url_for_request, image_url_for_request
 from image_verification.models import ResolutionEvidence, VerificationRun
 
 
 class ComplaintImageSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
+    content_url = serializers.SerializerMethodField()
     kind_label = serializers.CharField(source="get_kind_display", read_only=True)
     uploaded_by_name = serializers.CharField(source="uploaded_by.display_name", read_only=True, default=None)
 
@@ -17,6 +18,7 @@ class ComplaintImageSerializer(serializers.ModelSerializer):
             "kind",
             "kind_label",
             "url",
+            "content_url",
             "caption",
             "uploaded_by_name",
             "sha256",
@@ -30,6 +32,10 @@ class ComplaintImageSerializer(serializers.ModelSerializer):
     def get_url(self, obj) -> str | None:
         """Temporary signed URL, issued only to callers allowed to see the photo."""
         return image_url_for_request(obj, self.context)
+
+    def get_content_url(self, obj) -> str | None:
+        """Authenticated API URL used by the SPA to fetch private image bytes."""
+        return image_content_url_for_request(obj, self.context)
 
 
 class ResolutionEvidenceSerializer(serializers.ModelSerializer):
@@ -48,6 +54,8 @@ class VerificationRunSerializer(serializers.ModelSerializer):
     decision_label = serializers.CharField(source="get_decision_display", read_only=True)
     before_image_url = serializers.SerializerMethodField()
     after_image_url = serializers.SerializerMethodField()
+    before_image_content_url = serializers.SerializerMethodField()
+    after_image_content_url = serializers.SerializerMethodField()
     reviewed_by_name = serializers.CharField(source="reviewed_by.display_name", read_only=True, default=None)
 
     class Meta:
@@ -73,6 +81,8 @@ class VerificationRunSerializer(serializers.ModelSerializer):
             "review_note",
             "before_image_url",
             "after_image_url",
+            "before_image_content_url",
+            "after_image_content_url",
             "created_at",
         )
         read_only_fields = fields
@@ -85,6 +95,12 @@ class VerificationRunSerializer(serializers.ModelSerializer):
 
     def get_after_image_url(self, obj):
         return self._image_url(obj.after_image)
+
+    def get_before_image_content_url(self, obj):
+        return image_content_url_for_request(obj.before_image, self.context)
+
+    def get_after_image_content_url(self, obj):
+        return image_content_url_for_request(obj.after_image, self.context)
 
 
 class SubmitEvidenceSerializer(serializers.Serializer):

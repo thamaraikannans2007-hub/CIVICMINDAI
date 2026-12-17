@@ -47,6 +47,7 @@ export interface ComplaintImage {
   kind: "CITIZEN" | "RESOLUTION" | "DOCUMENT";
   kind_label: string;
   url: string | null;
+  content_url: string | null;
   caption: string;
   uploaded_by_name: string | null;
   sha256: string;
@@ -77,6 +78,7 @@ export interface ComplaintListItem {
   updated_at: string;
   completed_at: string | null;
   thumbnail: string | null;
+  thumbnail_content_url: string | null;
   is_overdue: boolean;
   resolution_hours: number | null;
   reopened_count: number;
@@ -115,6 +117,8 @@ export interface VerificationRun {
   review_note: string;
   before_image_url: string | null;
   after_image_url: string | null;
+  before_image_content_url: string | null;
+  after_image_content_url: string | null;
   created_at: string;
 }
 

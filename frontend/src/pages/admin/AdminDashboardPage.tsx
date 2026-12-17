@@ -124,6 +124,7 @@ export function AdminDashboardPage() {
                         <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-ink-200">
                           <EvidenceImage
                             src={complaint.thumbnail}
+                            contentSrc={complaint.thumbnail_content_url}
                             alt={`Evidence photograph for ${complaint.complaint_id}`}
                             className="h-full w-full object-cover"
                             onExpired={load}

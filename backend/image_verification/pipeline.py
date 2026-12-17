@@ -53,19 +53,25 @@ class VerificationService:
 
     @classmethod
     def verify(cls, complaint, *, evidence: ResolutionEvidence | None = None, request=None) -> VerificationRun:
-        before_image = complaint.images.filter(kind="CITIZEN").order_by("created_at").first()
-        if before_image is None:
-            raise ValueError("The citizen did not upload a photograph, so AI verification cannot run.")
-        after_image = (
-            complaint.images.filter(kind="RESOLUTION").order_by("-created_at").first()
-            if evidence is None
-            else evidence.images.order_by("-created_at").first()
+        before_image, before = cls._load_first_available_image(
+            complaint.images.filter(kind="CITIZEN").order_by("created_at"),
+            missing_message=(
+                "The citizen's before photograph is unavailable. Restore it from evidence storage "
+                "or add a new citizen photograph before verification."
+            ),
         )
-        if after_image is None:
-            raise ValueError("Resolution photographs are required before verification.")
-
-        before = cls._load_stored_image(before_image.image)
-        after = cls._load_stored_image(after_image.image)
+        after_images = (
+            complaint.images.filter(kind="RESOLUTION").order_by("-created_at")
+            if evidence is None
+            else evidence.images.order_by("-created_at")
+        )
+        after_image, after = cls._load_first_available_image(
+            after_images,
+            missing_message=(
+                "Resolution photographs are unavailable. Restore them from evidence storage "
+                "or upload the resolution evidence again before verification."
+            ),
+        )
         metrics = compare(before, after, category=complaint.category)
 
         calibrator = VerificationCalibrator.instance()
@@ -161,6 +167,17 @@ class VerificationService:
         )
         return run
 
+    @classmethod
+    def _load_first_available_image(cls, images, *, missing_message: str):
+        """Load the first readable image, skipping stale files left by old deploys."""
+        candidates = list(images)
+        for image in candidates:
+            try:
+                return image, cls._load_stored_image(image.image)
+            except ValueError as exc:
+                logger.warning("Skipping unavailable evidence image %s: %s", image.pk, exc)
+        raise ValueError(missing_message)
+
     # ---- evidence retrieval ------------------------------------------------ #
     @staticmethod
     def _load_stored_image(image_field):
@@ -180,6 +197,16 @@ class VerificationService:
             ) from exc
         except EvidenceStorageError as exc:
             raise RuntimeError(f"Evidence storage is unavailable: {exc}") from exc
+        except OSError as exc:
+            # A database row can outlive its file when evidence was stored on
+            # Render's ephemeral filesystem before Supabase was configured.
+            # Pillow also raises OSError for an image that can no longer be
+            # decoded. Surface this as a recoverable evidence problem instead
+            # of returning the generic API 500 page.
+            raise ValueError(
+                "A stored photograph is unavailable or unreadable. "
+                "Restore it from evidence storage or upload the photograph again before verification."
+            ) from exc
 
     # ---- policy ----------------------------------------------------------- #
     @staticmethod

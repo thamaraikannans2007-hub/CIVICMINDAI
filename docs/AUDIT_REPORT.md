@@ -240,8 +240,9 @@ Residual risks to address before production
 3. Set `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_BASE_URL` to the Vercel domain,
    and `DJANGO_ALLOWED_HOSTS` to the Render hostname.
 4. Add `REDIS_URL` so notifications fan out across workers, and SMTP variables for password resets.
-5. Deploy: `build.sh` runs migrations, enables pgvector, trains the models on first deploy and
-   backfills embeddings; `render-start.sh` starts Daphne (HTTP + WebSocket).
+5. Deploy: `build.sh` runs migrations, ensures the standard departments and Super Admin exist,
+   enables pgvector, trains the models on first deploy and backfills embeddings; `render-start.sh`
+   starts Daphne (HTTP + WebSocket).
 6. Vercel: import `frontend`, set `VITE_API_BASE_URL` to the Render URL (or leave empty only if you
    proxy), deploy — `vercel.json` provides SPA rewrites and security headers.
 7. Verify: `GET /api/health/` returns `ok`, register a citizen, submit a complaint, then sign in as an

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import logging
 
+from django.urls import reverse
+
 from core.constants import Role
 from core.supabase_storage import EvidenceNotFound, EvidenceStorageError
 
@@ -91,6 +93,20 @@ def image_url_for_request(image, context: dict) -> str | None:
     if not user_can_view_evidence(user, evidence_complaint(image, context)):
         return None
     return signed_evidence_url(image.image, request=request)
+
+
+def image_content_url_for_request(image, context: dict) -> str | None:
+    """Authenticated API endpoint used by the app to load image bytes."""
+    if image is None or not getattr(image, "image", None):
+        return None
+    request = context.get("request")
+    user = getattr(request, "user", None) if request is not None else None
+    if not user_can_view_evidence(user, evidence_complaint(image, context)):
+        return None
+    if request is None:
+        return None
+    path = reverse("evidence-image-content", kwargs={"image_id": image.pk})
+    return request.build_absolute_uri(path)
 
 
 def evidence_upload_error(exc: EvidenceStorageError, what: str = "the photographs") -> str:

@@ -329,6 +329,7 @@ export function AdminComplaintDetailPage() {
                     <a key={image.id} href={image.url ?? "#"} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-ink-200">
                       <EvidenceImage
                         src={image.url}
+                        contentSrc={image.content_url}
                         alt={image.caption || "Complaint photograph"}
                         className="h-28 w-full object-cover"
                         onExpired={refreshEvidence}
@@ -407,8 +408,10 @@ export function AdminComplaintDetailPage() {
               {resolutionImages.length > 0 && (
                 <div className="mt-4">
                   <BeforeAfter
-                    before={citizenImages[0]?.url ?? null}
-                    after={resolutionImages[0]?.url ?? null}
+                    before={latestRun ? latestRun.before_image_url : citizenImages[0]?.url ?? null}
+                    after={latestRun ? latestRun.after_image_url : resolutionImages[0]?.url ?? null}
+                    beforeContentSrc={latestRun ? latestRun.before_image_content_url : citizenImages[0]?.content_url ?? null}
+                    afterContentSrc={latestRun ? latestRun.after_image_content_url : resolutionImages[0]?.content_url ?? null}
                     onImageError={refreshEvidence}
                   />
                 </div>
@@ -844,8 +847,10 @@ export function AdminComplaintDetailPage() {
               <span className="text-xs text-ink-500">{latestRun.requires_human_review ? "Human review required" : "High-confidence result"}</span>
             </div>
             <BeforeAfter
-              before={citizenImages[0]?.url ?? null}
-              after={resolutionImages[0]?.url ?? null}
+              before={latestRun.before_image_url}
+              after={latestRun.after_image_url}
+              beforeContentSrc={latestRun.before_image_content_url}
+              afterContentSrc={latestRun.after_image_content_url}
               onImageError={refreshEvidence}
             />
             <p className="text-sm text-ink-700">{latestRun.visual_comparison}</p>

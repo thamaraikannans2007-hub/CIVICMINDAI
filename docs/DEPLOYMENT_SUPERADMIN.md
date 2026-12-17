@@ -65,8 +65,9 @@ never committed. Set it with **Environment → Add Environment Variable** in Ren
 1. install dependencies
 2. `collectstatic`
 3. **`migrate`** — connects to the production PostgreSQL and applies migrations
-4. **`ensure_superadmin`** — runs immediately after the `accounts` table exists
-5. `setup_pgvector`, model training, embedding backfill
+4. **`ensure_departments`** — creates missing standard departments for officer registration
+5. **`ensure_superadmin`** — runs after the `accounts` table exists
+6. `setup_pgvector`, model training, embedding backfill
 
 `render-start.sh` (Render start):
 

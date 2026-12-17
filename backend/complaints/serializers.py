@@ -18,7 +18,7 @@ from core.constants import (
     ComplaintStatus,
     Priority,
 )
-from core.evidence import signed_evidence_url, user_can_view_evidence
+from core.evidence import image_content_url_for_request, signed_evidence_url, user_can_view_evidence
 from departments.serializers import DepartmentSerializer
 from image_verification.serializers import ComplaintImageSerializer, ResolutionEvidenceSerializer, VerificationRunSerializer
 
@@ -34,6 +34,7 @@ class ComplaintListSerializer(serializers.ModelSerializer):
     officer_name = serializers.CharField(source="assigned_officer.display_name", read_only=True, default=None)
     citizen_name = serializers.CharField(source="citizen.display_name", read_only=True)
     thumbnail = serializers.SerializerMethodField()
+    thumbnail_content_url = serializers.SerializerMethodField()
     is_overdue = serializers.BooleanField(read_only=True)
     resolution_hours = serializers.FloatField(read_only=True)
 
@@ -60,6 +61,7 @@ class ComplaintListSerializer(serializers.ModelSerializer):
             "updated_at",
             "completed_at",
             "thumbnail",
+            "thumbnail_content_url",
             "is_overdue",
             "resolution_hours",
             "reopened_count",
@@ -76,6 +78,12 @@ class ComplaintListSerializer(serializers.ModelSerializer):
             return None
         # A temporary signed URL: the bucket is private and never served directly.
         return signed_evidence_url(image.image, request=request)
+
+    def get_thumbnail_content_url(self, obj):
+        image = obj.primary_image
+        if image is None:
+            return None
+        return image_content_url_for_request(image, self.context)
 
 
 class ComplaintStatusHistorySerializer(serializers.ModelSerializer):

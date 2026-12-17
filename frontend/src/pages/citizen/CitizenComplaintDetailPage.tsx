@@ -204,6 +204,7 @@ export function CitizenComplaintDetailPage() {
                     <a key={image.id} href={image.url ?? "#"} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg border border-ink-200">
                       <EvidenceImage
                         src={image.url}
+                        contentSrc={image.content_url}
                         alt={image.caption || "Complaint photograph"}
                         className="h-28 w-full object-cover transition group-hover:scale-105"
                         onExpired={refreshEvidence}
@@ -296,6 +297,8 @@ export function CitizenComplaintDetailPage() {
                 <BeforeAfter
                   before={citizenImages[0]?.url ?? null}
                   after={resolutionImages[0]?.url ?? null}
+                  beforeContentSrc={citizenImages[0]?.content_url ?? null}
+                  afterContentSrc={resolutionImages[0]?.content_url ?? null}
                   onImageError={refreshEvidence}
                 />
               </div>
@@ -311,6 +314,7 @@ export function CitizenComplaintDetailPage() {
                     <a key={image.id} href={image.url ?? "#"} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-ink-200">
                       <EvidenceImage
                         src={image.url}
+                        contentSrc={image.content_url}
                         alt="Resolution photograph"
                         className="h-20 w-full object-cover"
                         onExpired={refreshEvidence}

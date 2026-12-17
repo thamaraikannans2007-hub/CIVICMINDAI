@@ -4,6 +4,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from core.evidence_views import EvidenceImageContentView
 from core.views import api_root, health_check, public_stats
 
 urlpatterns = [
@@ -11,6 +12,7 @@ urlpatterns = [
     path("api/", api_root, name="api-root"),
     path("api/health/", health_check, name="health-check"),
     path("api/public/stats/", public_stats, name="public-stats"),
+    path("api/evidence/<int:image_id>/content/", EvidenceImageContentView.as_view(), name="evidence-image-content"),
     path("api/auth/", include("accounts.urls")),
     path("api/citizens/", include("citizens.urls")),
     path("api/officers/", include("officers.urls")),

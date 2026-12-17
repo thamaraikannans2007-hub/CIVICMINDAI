@@ -231,20 +231,22 @@ Residual risks to address before production
 
 ---
 
-## 7. Deployment checklist (Render + Vercel)
+## 7. Deployment checklist (Render API + Render static site)
 
 1. Push the repository; keep `backend/.env`, `db.sqlite3`, `media/` and model artifacts out of git
    (already in `.gitignore`).
 2. Render: create the blueprint from `render.yaml`; it provisions PostgreSQL 16 and sets `DB_*`,
    generates `DJANGO_SECRET_KEY` and sets `DJANGO_DEBUG=False`.
-3. Set `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_BASE_URL` to the Vercel domain,
-   and `DJANGO_ALLOWED_HOSTS` to the Render hostname.
+3. The API blueprint sets `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_BASE_URL`
+   to `https://civicmindai-i4vn.onrender.com`; `DJANGO_ALLOWED_HOSTS` includes the API host
+   `civic-mind-ai-vohe.onrender.com`.
 4. Add `REDIS_URL` so notifications fan out across workers, and SMTP variables for password resets.
 5. Deploy: `build.sh` runs migrations, ensures the standard departments and Super Admin exist,
    enables pgvector, trains the models on first deploy and backfills embeddings; `render-start.sh`
    starts Daphne (HTTP + WebSocket).
-6. Vercel: import `frontend`, set `VITE_API_BASE_URL` to the Render URL (or leave empty only if you
-   proxy), deploy — `vercel.json` provides SPA rewrites and security headers.
+6. Build the `frontend` directory as a Render static site with `npm ci` and `npm run build`.
+   `frontend/.env.production` configures the API and WebSocket hosts at build time; do not set either
+   value to the static-site host or localhost.
 7. Verify: `GET /api/health/` returns `ok`, register a citizen, submit a complaint, then sign in as an
    officer and complete the resolution flow. `scripts/e2e_check.py` automates exactly this.
 

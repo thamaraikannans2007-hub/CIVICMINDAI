@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Info, TriangleAlert, X } from "lucide-react";
-import { api, tokenStore } from "./api";
+import { api, apiBaseURL, tokenStore } from "./api";
 import { useAuth } from "./auth";
 import type { NotificationItem } from "./types";
 
@@ -27,10 +27,12 @@ interface NotificationContextValue {
 const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
 
 function wsUrl(token: string): string {
-  const explicit = import.meta.env.VITE_WS_BASE_URL as string | undefined;
-  if (explicit) return `${explicit.replace(/\/$/, "")}/ws/notifications/?token=${token}`;
-  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-  return `${protocol}://${window.location.host}/ws/notifications/?token=${token}`;
+  const explicit = (import.meta.env.VITE_WS_BASE_URL as string | undefined)?.trim();
+  const endpoint = new URL(explicit || apiBaseURL || window.location.origin, window.location.origin);
+  endpoint.protocol = endpoint.protocol === "https:" || endpoint.protocol === "wss:" ? "wss:" : "ws:";
+  endpoint.pathname = `${endpoint.pathname.replace(/\/+$/, "")}/ws/notifications/`;
+  endpoint.searchParams.set("token", token);
+  return endpoint.toString();
 }
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
@@ -41,6 +43,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [connected, setConnected] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<number | null>(null);
   const retryRef = useRef(0);
   const toastId = useRef(0);
 
@@ -90,21 +93,30 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     const token = tokenStore.access;
     if (!user || !token) return;
     let closedByUs = false;
+    retryRef.current = 0;
+
+    const scheduleReconnect = () => {
+      if (closedByUs || retryRef.current >= 5) return;
+      retryRef.current += 1;
+      reconnectTimerRef.current = window.setTimeout(connect, 2000 * retryRef.current);
+    };
 
     const connect = () => {
+      if (closedByUs) return;
       try {
-        const socket = new WebSocket(wsUrl(token));
+        const latestToken = tokenStore.access;
+        if (!latestToken) return;
+        const socket = new WebSocket(wsUrl(latestToken));
         socketRef.current = socket;
         socket.onopen = () => {
-          retryRef.current = 0;
-          setConnected(true);
+          if (socketRef.current === socket) {
+            retryRef.current = 0;
+            setConnected(true);
+          }
         };
         socket.onclose = () => {
-          setConnected(false);
-          if (!closedByUs && retryRef.current < 5) {
-            retryRef.current += 1;
-            window.setTimeout(connect, 2000 * retryRef.current);
-          }
+          if (socketRef.current === socket) setConnected(false);
+          scheduleReconnect();
         };
         socket.onerror = () => socket.close();
         socket.onmessage = (event) => {
@@ -137,12 +149,17 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         };
       } catch {
         setConnected(false);
+        scheduleReconnect();
       }
     };
 
     connect();
     return () => {
       closedByUs = true;
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
       socketRef.current?.close();
       socketRef.current = null;
     };

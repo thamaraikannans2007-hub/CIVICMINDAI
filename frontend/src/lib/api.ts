@@ -40,10 +40,30 @@ export class ApiError extends Error {
   }
 }
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || "";
+const PRODUCTION_API_BASE_URL = "https://civic-mind-ai-vohe.onrender.com";
+const configuredBaseURL = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+const configuredOrigin = (() => {
+  try {
+    return configuredBaseURL ? new URL(configuredBaseURL).origin : "";
+  } catch {
+    return "";
+  }
+})();
+const pointsAtFrontend =
+  import.meta.env.PROD && typeof window !== "undefined" && configuredOrigin === window.location.origin;
+const pointsAtLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configuredBaseURL);
+const configuredIsHttps = configuredBaseURL.startsWith("https://");
+
+// Vite embeds .env.production values into the static bundle. Keep a production
+// fallback so a missing Render build variable can never send API calls to the SPA.
+export const apiBaseURL = import.meta.env.PROD
+  ? configuredOrigin && configuredIsHttps && !pointsAtFrontend && !pointsAtLocalhost
+    ? configuredBaseURL
+    : PRODUCTION_API_BASE_URL
+  : configuredBaseURL;
 
 export const http = axios.create({
-  baseURL,
+  baseURL: apiBaseURL,
   headers: { "Content-Type": "application/json" },
   timeout: 60000,
 });
@@ -60,7 +80,7 @@ async function refreshAccessToken(): Promise<string | null> {
   const refresh = tokenStore.refresh;
   if (!refresh) return null;
   try {
-    const response = await axios.post(`${baseURL}/api/auth/refresh/`, { refresh });
+    const response = await axios.post(`${apiBaseURL}/api/auth/refresh/`, { refresh });
     const payload = response.data?.data ?? response.data;
     if (payload?.access) {
       tokenStore.set(payload.access, payload.refresh ?? refresh);
@@ -137,5 +157,5 @@ export const api = {
 export function absoluteMediaUrl(url: string | null | undefined): string {
   if (!url) return "";
   if (url.startsWith("http")) return url;
-  return `${baseURL}${url}`;
+  return `${apiBaseURL}${url}`;
 }

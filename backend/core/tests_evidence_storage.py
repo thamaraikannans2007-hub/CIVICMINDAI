@@ -308,6 +308,29 @@ class SupabaseEvidenceTestCase(APITestCase):
         response = self.client.get(reverse("complaints:complaint-detail", args=[complaint.pk]))
         self.assertNotIn(SERVICE_KEY, json.dumps(response.data, default=str))
 
+    def test_authenticated_content_endpoint_reads_private_image(self):
+        complaint = self.submit_complaint()
+        image = complaint.images.get()
+        self.client.force_authenticate(self.citizen)
+
+        response = self.client.get(reverse("evidence-image-content", args=[image.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertEqual(response.content, next(iter(self.bucket.objects.values())))
+
+    def test_content_endpoint_rejects_anonymous_and_unrelated_citizen(self):
+        complaint = self.submit_complaint()
+        image = complaint.images.get()
+        url = reverse("evidence-image-content", args=[image.pk])
+
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get(url).status_code, 401)
+
+        self.client.force_authenticate(self.other_citizen)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
     # ---- 3. authorisation ------------------------------------------------ #
     def test_citizens_only_receive_urls_for_their_own_evidence(self):
         complaint = self.submit_complaint()
@@ -515,7 +538,7 @@ class SupabaseEvidenceTestCase(APITestCase):
         evidence.images.set([after_image])
         self.bucket.objects.pop(before_image.image.name)
 
-        with self.assertRaisesMessage(ValueError, "missing from evidence storage"):
+        with self.assertRaisesMessage(ValueError, "before photograph is unavailable"):
             VerificationService.verify(complaint, evidence=evidence)
 
     # ---- 6. local -> Supabase migration ---------------------------------- #

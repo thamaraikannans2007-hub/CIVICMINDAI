@@ -94,18 +94,21 @@ export function BeforeAfter({
       ) : (
         <div className="space-y-3">
           <div className="relative overflow-hidden rounded-xl bg-ink-900">
+            {/* The base image fills the whole frame and stays visible to the right
+                of the handle, so it must be the AFTER shot. The clipped overlay on
+                the left is the BEFORE shot, which is what the left label says. */}
             <EvidenceImage
-              src={before}
-              contentSrc={beforeContentSrc}
-              alt="Before"
+              src={after}
+              contentSrc={afterContentSrc}
+              alt="After"
               className="h-72 w-full object-cover sm:h-96"
               onExpired={onImageError}
             />
             <div className="absolute inset-0 overflow-hidden" style={{ width: `${position}%` }}>
               <EvidenceImage
-                src={after}
-                contentSrc={afterContentSrc}
-                alt="After"
+                src={before}
+                contentSrc={beforeContentSrc}
+                alt="Before"
                 className="h-72 w-full object-cover sm:h-96"
                 style={{ width: `${(100 / Math.max(position, 1)) * 100}%`, maxWidth: "none" }}
                 onExpired={onImageError}
@@ -131,7 +134,7 @@ export function BeforeAfter({
               value={position}
               onChange={(event) => setPosition(Number(event.target.value))}
               className="w-full accent-teal-600"
-              aria-label="Reveal the after photograph"
+              aria-label="Reveal the before photograph"
             />
           </label>
         </div>
